@@ -10,6 +10,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import type { PosicionCartera } from '@/lib/types/database';
 
+export const maxDuration = 60; // Evita el timeout 504 de Vercel (Hobby tier permite hasta 60s)
+
 interface AnalysisRequest {
   posiciones: PosicionCartera[];
 }

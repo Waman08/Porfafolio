@@ -108,12 +108,12 @@ export async function searchStocks(query: string): Promise<YahooSearchResult[]> 
     const quotes = data?.quotes || [];
     
     return quotes
-      .filter((q: any) => q.quoteType === 'EQUITY' || q.quoteType === 'ETF')
+      .filter((q: any) => q.quoteType === 'EQUITY' || q.quoteType === 'ETF' || q.quoteType === 'CRYPTOCURRENCY')
       // Filtramos para evitar derivativos muy raros, idealmente exchanges principales
       .map((q: any) => ({
         ticker: q.symbol,
         nombre: q.shortname || q.longname || q.symbol,
-        tipo_activo: q.quoteType === 'ETF' ? 'etf' : 'accion',
+        tipo_activo: q.quoteType === 'ETF' ? 'etf' : q.quoteType === 'CRYPTOCURRENCY' ? 'crypto' : 'accion',
       }));
   } catch (error) {
     console.error(`[Yahoo] Error searching ${query}:`, error);
