@@ -1,15 +1,11 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { updateSession } from '@/lib/supabase/middleware';
 import { createServerClient } from '@supabase/ssr';
 
 export async function middleware(request: NextRequest) {
-  // First, refresh the session
-  const response = await updateSession(request);
+  let response = NextResponse.next({
+    request: { headers: request.headers },
+  });
 
-  // Check authentication for protected routes
-  const { pathname } = request.nextUrl;
-
-  // Create a supabase client to check auth status
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -18,20 +14,30 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll() {},
+        setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            request.cookies.set({ name, value, ...options })
+          );
+          response = NextResponse.next({
+            request: { headers: request.headers },
+          });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set({ name, value, ...options })
+          );
+        },
       },
     }
   );
 
+  // Una sola llamada a la red para refrescar sesión y chequear usuario
   const { data: { user } } = await supabase.auth.getUser();
+  const { pathname } = request.nextUrl;
 
-  // If user is not authenticated and trying to access protected routes
   if (!user && pathname.startsWith('/dashboard')) {
     const loginUrl = new URL('/login', request.url);
     return NextResponse.redirect(loginUrl);
   }
 
-  // If user IS authenticated and on login page, redirect to dashboard
   if (user && pathname === '/login') {
     const dashboardUrl = new URL('/dashboard', request.url);
     return NextResponse.redirect(dashboardUrl);
