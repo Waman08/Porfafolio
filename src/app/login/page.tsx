@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { loginAction, registerAction } from './actions';
 
 type AuthMode = 'login' | 'register';
@@ -10,6 +10,15 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('error') === 'service_unavailable') {
+      setError(
+        'La base de datos tardó demasiado en responder. Intentá nuevamente en unos segundos.'
+      );
+    }
+  }, []);
 
   function handleSubmit(formData: FormData) {
     setError(null);
